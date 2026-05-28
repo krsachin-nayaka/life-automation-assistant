@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Life Automation Assistant</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f6fa; }
+
+        .sidebar {
+            width: 250px; background: white; height: 100vh; position: fixed;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1); padding: 20px 0;
+        }
+        .sidebar-header { padding: 0 20px 20px; border-bottom: 1px solid #eee; margin-bottom: 20px; }
+        .sidebar-header h2 { color: #667eea; }
+        .sidebar-menu { list-style: none; }
+        .sidebar-menu li { padding: 15px 20px; cursor: pointer; transition: background 0.3s; }
+        .sidebar-menu li:hover, .sidebar-menu li.active { background: #667eea; color: white; }
+        .sidebar-menu li i { margin-right: 10px; width: 20px; }
+
+        .main-content { margin-left: 250px; padding: 20px; }
+        .header {
+            background: white; padding: 20px; border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .user-info { display: flex; align-items: center; gap: 10px; }
+        .logout-btn { background: #e74c3c; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+
+        .dashboard-cards {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px; margin-bottom: 20px;
+        }
+        .card {
+            background: white; padding: 20px; border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .card h3 { color: #667eea; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+
+        .module { display: none; }
+        .module.active { display: block; }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; color: #555; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px;
+        }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+
+        .btn {
+            background: #667eea; color: white; border: none; padding: 10px 20px;
+            border-radius: 5px; cursor: pointer; font-size: 14px; transition: background 0.3s;
+        }
+        .btn:hover { background: #5a6fd8; }
+        .btn-success { background: #27ae60; }
+        .btn-success:hover { background: #219653; }
+        .btn-danger { background: #e74c3c; }
+        .btn-danger:hover { background: #c0392b; }
+
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .data-table th, .data-table td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        .data-table th { background: #f8f9fa; font-weight: 600; color: #555; }
+        .data-table tr:hover { background: #f8f9fa; }
+
+        .charts-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+        .chart-box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+
+        .info-section { background: #e8f4fd; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .info-section h4 { color: #2c80b4; margin-bottom: 10px; }
+        .info-section p { color: #555; line-height: 1.5; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 15px 0; }
+        .stat-card { background: white; padding: 15px; border-radius: 8px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .stat-number { font-size: 24px; font-weight: bold; color: #667eea; }
+        .stat-label { color: #666; font-size: 14px; }
+
+        .priority-high { color: #e74c3c; font-weight: bold; }
+        .priority-medium { color: #f39c12; }
+        .priority-low { color: #27ae60; }
+
+        .alert-success { background: #d4edda; color: #155724; padding: 10px; border-radius: 5px; margin: 10px 0; }
+        .alert-error { background: #f8d7da; color: #721c24; padding: 10px; border-radius: 5px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2><i class="fas fa-robot"></i> Life Assistant</h2>
+        </div>
+        <ul class="sidebar-menu">
+            <li class="active" onclick="showModule('dashboard')">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </li>
+            <li onclick="showModule('price-tracker')">
+                <i class="fas fa-tag"></i> Price Tracker
+            </li>
+            <li onclick="showModule('health-tracker')">
+                <i class="fas fa-heartbeat"></i> Health Tracker
+            </li>
+            <li onclick="showModule('coding-tracker')">
+                <i class="fas fa-code"></i> Coding Tracker
+            </li>
+            <li onclick="showModule('study-automation')">
+                <i class="fas fa-tasks"></i> Study Automation
+            </li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>Welcome to Your Life Automation Assistant</h1>
+            <div class="user-info">
+                <span>Hello, <span id="username">User</span></span>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+
+        <!-- Dashboard Module -->
+        <div id="dashboard" class="module active">
+            <div class="info-section">
+                <h4><i class="fas fa-info-circle"></i> Welcome to Your Life Automation Dashboard!</h4>
+                <p>This dashboard helps you track prices, monitor health, log coding progress, and manage tasks all in one place. Use the sidebar to navigate between different features.</p>
+            </div>
+
+            <div class="dashboard-cards">
+                <div class="card">
+                    <h3><i class="fas fa-tag"></i> Price Tracker</h3>
+                    <p id="tracked-products">Loading...</p>
+                    <small>Track product prices and get alerts when they drop</small>
+                </div>
+                <div class="card">
+                    <h3><i class="fas fa-heartbeat"></i> Health Today</h3>
+                    <p id="health-summary">Loading...</p>
+                    <small>Monitor your daily health metrics and progress</small>
+                </div>
+                <div class="card">
+                    <h3><i class="fas fa-code"></i> Coding Progress</h3>
+                    <p id="coding-stats">Loading...</p>
+                    <small>Track problems solved and coding time</small>
+                </div>
+                <div class="card">
+                    <h3><i class="fas fa-tasks"></i> Pending Tasks</h3>
+                    <p id="pending-tasks">Loading...</p>
+                    <small>Manage your tasks and deadlines</small>
+                </div>
+            </div>
+
+            <div class="charts-container">
+                <div class="chart-box">
+                    <h3><i class="fas fa-walking"></i> Health Progress (Last 7 Days)</h3>
+                    <canvas id="health-chart"></canvas>
+                </div>
+                <div class="chart-box">
+                    <h3><i class="fas fa-laptop-code"></i> Coding Activity by Topic</h3>
+                    <canvas id="coding-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Price Tracker Module -->
+        <div id="price-tracker" class="module">
+            <div class="info-section">
+                <h4><i class="fas fa-info-circle"></i> Price Tracker Guide</h4>
+                <p>Track product prices from Amazon and Flipkart. Add products with their URLs and set target prices. The system will help you monitor price changes and alert you when prices drop below your target.</p>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-plus-circle"></i> Add New Product to Track</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Product Name *</label>
+                        <input type="text" id="product-name" placeholder="e.g., Wireless Headphones">
+                    </div>
+                    <div class="form-group">
+                        <label>Target Price (₹)</label>
+                        <input type="number" id="target-price" placeholder="e.g., 2500">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Product URL (Amazon/Flipkart) *</label>
+                    <input type="url" id="product-url" placeholder="https://www.amazon.com/... or https://www.flipkart.com/...">
+                </div>
+                <button class="btn btn-success" onclick="addProduct()">
+                    <i class="fas fa-plus"></i> Add Product
+                </button>
+                <div id="price-alert"></div>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-list"></i> Your Tracked Products</h3>
+                <button class="btn" onclick="loadProducts()">
+                    <i class="fas fa-sync"></i> Refresh
+                </button>
+                <div id="products-list">Loading products...</div>
+            </div>
+        </div>
+
+        <!-- Health Tracker Module -->
+        <div id="health-tracker" class="module">
+            <div class="info-section">
+                <h4><i class="fas fa-info-circle"></i> Health Tracker Guide</h4>
+                <p>Monitor your daily health metrics including steps, water intake, sleep hours, and calories. Consistent tracking helps you maintain healthy habits and identify patterns in your lifestyle.</p>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-plus-circle"></i> Log Today's Health Data</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Steps</label>
+                        <input type="number" id="steps" placeholder="e.g., 8000">
+                    </div>
+                    <div class="form-group">
+                        <label>Water Glasses</label>
+                        <input type="number" id="water" placeholder="e.g., 8">
+                    </div>
+                    <div class="form-group">
+                        <label>Sleep Hours</label>
+                        <input type="number" step="0.1" id="sleep" placeholder="e.g., 7.5">
+                    </div>
+                    <div class="form-group">
+                        <label>Calories</label>
+                        <input type="number" id="calories" placeholder="e.g., 2000">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Mood</label>
+                    <select id="mood">
+                        <option value="Excellent">😊 Excellent</option>
+                        <option value="Good">😄 Good</option>
+                        <option value="Neutral" selected>😐 Neutral</option>
+                        <option value="Poor">😔 Poor</option>
+                        <option value="Terrible">😞 Terrible</option>
+                    </select>
+                </div>
+                <button class="btn btn-success" onclick="saveHealthData()">
+                    <i class="fas fa-save"></i> Save Health Data
+                </button>
+                <div id="health-alert"></div>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-chart-line"></i> Health Overview</h3>
+                <div class="charts-container">
+                    <div class="chart-box">
+                        <canvas id="steps-chart"></canvas>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="sleep-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Coding Tracker Module -->
+        <div id="coding-tracker" class="module">
+            <div class="info-section">
+                <h4><i class="fas fa-info-circle"></i> Coding Tracker Guide</h4>
+                <p>Track your coding practice sessions, problems solved, and time spent. Monitor your progress across different topics and platforms like LeetCode, GeeksForGeeks, and HackerRank.</p>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-plus-circle"></i> Log Solved Problem</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Platform *</label>
+                        <select id="platform">
+                            <option value="LeetCode">LeetCode</option>
+                            <option value="GeeksForGeeks">GeeksForGeeks</option>
+                            <option value="HackerRank">HackerRank</option>
+                            <option value="CodeChef">CodeChef</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Difficulty *</label>
+                        <select id="difficulty">
+                            <option value="Easy">Easy</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Hard">Hard</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Problem Name *</label>
+                        <input type="text" id="problem-name" placeholder="e.g., Two Sum">
+                    </div>
+                    <div class="form-group">
+                        <label>Topic *</label>
+                        <input type="text" id="topic" placeholder="e.g., Arrays, DP, Graphs">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Time Spent (minutes) *</label>
+                    <input type="number" id="time-spent" placeholder="e.g., 45">
+                </div>
+                <button class="btn btn-success" onclick="addCodingProblem()">
+                    <i class="fas fa-plus"></i> Log Problem
+                </button>
+                <div id="coding-alert"></div>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-chart-pie"></i> Coding Statistics</h3>
+                <div class="stats-grid" id="coding-stats-detailed">
+                    <!-- Stats will be loaded here -->
+                </div>
+                <div class="chart-box">
+                    <canvas id="topics-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Study Automation Module -->
+        <div id="study-automation" class="module">
+            <div class="info-section">
+                <h4><i class="fas fa-info-circle"></i> Study Automation Guide</h4>
+                <p>Manage your tasks, assignments, and study schedule. Add tasks with deadlines and priorities, track your progress, and stay organized with your academic or personal projects.</p>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-plus-circle"></i> Add New Task</h3>
+                <div class="form-group">
+                    <label>Task Title *</label>
+                    <input type="text" id="task-title" placeholder="e.g., Complete Math Assignment">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="task-desc" placeholder="Task details..."></textarea>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Deadline</label>
+                        <input type="date" id="task-deadline">
+                    </div>
+                    <div class="form-group">
+                        <label>Priority</label>
+                        <select id="task-priority">
+                            <option value="Low">Low</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-success" onclick="addTask()">
+                    <i class="fas fa-plus"></i> Add Task
+                </button>
+                <div id="task-alert"></div>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-tasks"></i> Pending Tasks</h3>
+                <button class="btn" onclick="loadTasks()">
+                    <i class="fas fa-sync"></i> Refresh
+                </button>
+                <div id="tasks-list">Loading tasks...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentProducts = [];
+        let currentTasks = [];
+
+        // Load dashboard data when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDashboardData();
+        });
+
+        function showModule(moduleName) {
+            // Update sidebar
+            document.querySelectorAll('.sidebar-menu li').forEach(li => {
+                li.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+
+            // Show module
+            document.querySelectorAll('.module').forEach(module => {
+                module.classList.remove('active');
+            });
+            document.getElementById(moduleName).classList.add('active');
+
+            // Load module-specific data
+            switch(moduleName) {
+                case 'dashboard':
+                    loadDashboardData();
+                    break;
+                case 'price-tracker':
+                    loadProducts();
+                    break;
+                case 'health-tracker':
+                    loadHealthData();
+                    break;
+                case 'coding-tracker':
+                    loadCodingData();
+                    break;
+                case 'study-automation':
+                    loadTasks();
+                    break;
+            }
+        }
+
+        async function logout() {
+            await fetch('/logout');
+            window.location.href = '/';
+        }
+
+        // Dashboard functions
+        async function loadDashboardData() {
+            try {
+                const response = await fetch('/api/dashboard/summary');
+                if (!response.ok) throw new Error('Failed to load data');
+
+                const data = await response.json();
+
+                // Update dashboard cards
+                document.getElementById('tracked-products').textContent =
+                    `${data.price_tracker} products being tracked`;
+
+                if (data.health_today && data.health_today.steps) {
+                    document.getElementById('health-summary').textContent =
+                        `${data.health_today.steps} steps, ${data.health_today.water_glasses} water, ${data.health_today.sleep_hours}hr sleep`;
+                } else {
+                    document.getElementById('health-summary').textContent = 'No data logged today';
+                }
+
+                document.getElementById('coding-stats').textContent =
+                    `${data.coding_problems} problems solved`;
+
+                document.getElementById('pending-tasks').textContent =
+                    `${data.pending_tasks} tasks pending`;
+
+                // Load charts
+                await loadCharts();
+
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+                showAlert('dashboard', 'Error loading dashboard data', 'error');
+            }
+        }
+
+        async function loadCharts() {
+            try {
+                // Health chart
+                const healthResponse = await fetch('/api/health/summary');
+                if (healthResponse.ok) {
+                    const healthData = await healthResponse.json();
+                    if (healthData.length > 0) {
+                        createHealthChart(healthData);
+                    }
+                }
+
+                // Coding chart
+                const codingResponse = await fetch('/api/coding/stats');
+                if (codingResponse.ok) {
+                    const codingData = await codingResponse.json();
+                    if (codingData.topics.length > 0) {
+                        createCodingChart(codingData.topics);
+                    }
+                }
+
+            } catch (error) {
+                console.error('Error loading charts:', error);
+            }
+        }
+
+        // Price Tracker functions
+        async function loadProducts() {
+            try {
+                const response = await fetch('/api/price-tracker/products');
+                if (!response.ok) throw new Error('Failed to load products');
+
+                currentProducts = await response.json();
+                const container = document.getElementById('products-list');
+
+                if (currentProducts.length === 0) {
+                    container.innerHTML = '<p>No products being tracked. Add some products above!</p>';
+                    return;
+                }
+
+                let html = `
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Current Price</th>
+                                <th>Target Price</th>
+                                <th>Last Checked</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                currentProducts.forEach(product => {
+                    const currentPrice = product.current_price ? `₹${product.current_price}` : 'Not checked';
+                    const targetPrice = product.target_price ? `₹${product.target_price}` : 'Not set';
+                    const lastChecked = product.last_checked ? new Date(product.last_checked).toLocaleDateString() : 'Never';
+
+                    html += `
+                        <tr>
+                            <td><strong>${product.product_name}</strong></td>
+                            <td>${currentPrice}</td>
+                            <td>${targetPrice}</td>
+                            <td>${lastChecked}</td>
+                            <td>
+                                <button class="btn btn-danger" onclick="deleteProduct(${product.id})">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                html += '</tbody></table>';
+                container.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error loading products:', error);
+                showAlert('price-alert', 'Error loading products', 'error');
+            }
+        }
+
+        async function addProduct() {
+            const name = document.getElementById('product-name').value;
+            const url = document.getElementById('product-url').value;
+            const targetPrice = document.getElementById('target-price').value;
+
+            if (!name || !url) {
+                showAlert('price-alert', 'Please fill in product name and URL', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/price-tracker/products', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        product_name: name,
+                        url: url,
+                        target_price: targetPrice || null
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert('price-alert', data.message, 'success');
+                    document.getElementById('product-name').value = '';
+                    document.getElementById('product-url').value = '';
+                    document.getElementById('target-price').value = '';
+                    loadProducts();
+                    loadDashboardData();
+                } else {
+                    showAlert('price-alert', data.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error adding product:', error);
+                showAlert('price-alert', 'Error adding product', 'error');
+            }
+        }
+
+        async function deleteProduct(productId) {
+            if (!confirm('Are you sure you want to delete this product?')) return;
+
+            try {
+                const response = await fetch(`/api/price-tracker/products/${productId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    showAlert('price-alert', 'Product deleted successfully!', 'success');
+                    loadProducts();
+                    loadDashboardData();
+                } else {
+                    showAlert('price-alert', 'Error deleting product', 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting product:', error);
+                showAlert('price-alert', 'Error deleting product', 'error');
+            }
+        }
+
+        // Health Tracker functions
+        async function loadHealthData() {
+            try {
+                const response = await fetch('/api/health/summary');
+                if (response.ok) {
+                    const healthData = await response.json();
+                    createHealthCharts(healthData);
+                }
+            } catch (error) {
+                console.error('Error loading health data:', error);
+            }
+        }
+
+        async function saveHealthData() {
+            const today = new Date().toISOString().split('T')[0];
+            const steps = parseInt(document.getElementById('steps').value) || 0;
+            const water = parseInt(document.getElementById('water').value) || 0;
+            const sleep = parseFloat(document.getElementById('sleep').value) || 0;
+            const calories = parseInt(document.getElementById('calories').value) || 0;
+            const mood = document.getElementById('mood').value;
+
+            try {
+                const response = await fetch('/api/health/data', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        date: today,
+                        steps: steps,
+                        water_glasses: water,
+                        sleep_hours: sleep,
+                        calories: calories,
+                        mood: mood
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert('health-alert', data.message, 'success');
+                    // Clear form
+                    document.getElementById('steps').value = '';
+                    document.getElementById('water').value = '';
+                    document.getElementById('sleep').value = '';
+                    document.getElementById('calories').value = '';
+                    loadHealthData();
+                    loadDashboardData();
+                } else {
+                    showAlert('health-alert', data.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error saving health data:', error);
+                showAlert('health-alert', 'Error saving health data', 'error');
+            }
+        }
+
+        // Coding Tracker functions
+        async function loadCodingData() {
+            try {
+                const [problemsResponse, statsResponse] = await Promise.all([
+                    fetch('/api/coding/problems'),
+                    fetch('/api/coding/stats')
+                ]);
+
+                if (problemsResponse.ok && statsResponse.ok) {
+                    const problems = await problemsResponse.json();
+                    const stats = await statsResponse.json();
+                    updateCodingStats(stats);
+                    createCodingCharts(stats);
+                }
+            } catch (error) {
+                console.error('Error loading coding data:', error);
+            }
+        }
+
+        async function addCodingProblem() {
+            const today = new Date().toISOString().split('T')[0];
+            const platform = document.getElementById('platform').value;
+            const problemName = document.getElementById('problem-name').value;
+            const topic = document.getElementById('topic').value;
+            const timeSpent = parseInt(document.getElementById('time-spent').value) || 0;
+            const difficulty = document.getElementById('difficulty').value;
+
+            if (!platform || !problemName || !topic || !timeSpent) {
+                showAlert('coding-alert', 'Please fill in all required fields', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/coding/problems', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        date: today,
+                        platform: platform,
+                        problem_name: problemName,
+                        topic: topic,
+                        time_spent_minutes: timeSpent,
+                        difficulty: difficulty
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert('coding-alert', data.message, 'success');
+                    // Clear form
+                    document.getElementById('problem-name').value = '';
+                    document.getElementById('topic').value = '';
+                    document.getElementById('time-spent').value = '';
+                    loadCodingData();
+                    loadDashboardData();
+                } else {
+                    showAlert('coding-alert', data.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error logging problem:', error);
+                showAlert('coding-alert', 'Error logging problem', 'error');
+            }
+        }
+
+        // Study Automation functions
+        async function loadTasks() {
+            try {
+                const response = await fetch('/api/tasks?status=Pending');
+                if (!response.ok) throw new Error('Failed to load tasks');
+
+                currentTasks = await response.json();
+                const container = document.getElementById('tasks-list');
+
+                if (currentTasks.length === 0) {
+                    container.innerHTML = '<p>No pending tasks. Add some tasks above!</p>';
+                    return;
+                }
+
+                let html = `
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Description</th>
+                                <th>Deadline</th>
+                                <th>Priority</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                currentTasks.forEach(task => {
+                    const priorityClass = `priority-${task.priority.toLowerCase()}`;
+                    const deadline = task.deadline ? new Date(task.deadline).toLocaleDateString() : 'No deadline';
+
+                    html += `
+                        <tr>
+                            <td><strong>${task.title}</strong></td>
+                            <td>${task.description || '-'}</td>
+                            <td>${deadline}</td>
+                            <td class="${priorityClass}">${task.priority}</td>
+                            <td>
+                                <button class="btn btn-success" onclick="completeTask(${task.id})">
+                                    <i class="fas fa-check"></i> Complete
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                html += '</tbody></table>';
+                container.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error loading tasks:', error);
+                showAlert('task-alert', 'Error loading tasks', 'error');
+            }
+        }
+
+        async function addTask() {
+            const title = document.getElementById('task-title').value;
+            const description = document.getElementById('task-desc').value;
+            const deadline = document.getElementById('task-deadline').value;
+            const priority = document.getElementById('task-priority').value;
+
+            if (!title) {
+                showAlert('task-alert', 'Please enter a task title', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/tasks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title: title,
+                        description: description,
+                        deadline: deadline,
+                        priority: priority
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert('task-alert', data.message, 'success');
+                    document.getElementById('task-title').value = '';
+                    document.getElementById('task-desc').value = '';
+                    document.getElementById('task-deadline').value = '';
+                    loadTasks();
+                    loadDashboardData();
+                } else {
+                    showAlert('task-alert', data.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error adding task:', error);
+                showAlert('task-alert', 'Error adding task', 'error');
+            }
+        }
+
+        async function completeTask(taskId) {
+            try {
+                const response = await fetch(`/api/tasks/${taskId}/complete`, {
+                    method: 'POST'
+                });
+
+                if (response.ok) {
+                    showAlert('task-alert', 'Task completed successfully!', 'success');
+                    loadTasks();
+                    loadDashboardData();
+                } else {
+                    showAlert('task-alert', 'Error completing task', 'error');
+                }
+            } catch (error) {
+                console.error('Error completing task:', error);
+                showAlert('task-alert', 'Error completing task', 'error');
+            }
+        }
+
+        // Chart functions
+        function createHealthChart(healthData) {
+            const ctx = document.getElementById('health-chart');
+            if (!ctx) return;
+
+            const dates = healthData.map(d => new Date(d.date).toLocaleDateString());
+            const steps = healthData.map(d => d.steps || 0);
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Daily Steps',
+                        data: steps,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                }
+            });
+        }
+
+        function createCodingChart(topicsData) {
+            const ctx = document.getElementById('coding-chart');
+            if (!ctx) return;
+
+            const topics = topicsData.map(t => t.topic);
+            const counts = topicsData.map(t => t.count);
+
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: topics,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: ['#667eea', '#764ba2', '#f093fb', '#ffd1ff', '#4fd1c7']
+                    }]
+                }
+            });
+        }
+
+        function createHealthCharts(healthData) {
+            // Steps chart
+            const stepsCtx = document.getElementById('steps-chart');
+            if (stepsCtx && healthData.length > 0) {
+                const dates = healthData.map(d => new Date(d.date).toLocaleDateString());
+                const steps = healthData.map(d => d.steps || 0);
+
+                new Chart(stepsCtx, {
+                    type: 'line',
+                    data: {
+                        labels: dates,
+                        datasets: [{
+                            label: 'Steps',
+                            data: steps,
+                            borderColor: '#667eea',
+                            tension: 0.4
+                        }]
+                    }
+                });
+            }
+
+            // Sleep chart
+            const sleepCtx = document.getElementById('sleep-chart');
+            if (sleepCtx && healthData.length > 0) {
+                const dates = healthData.map(d => new Date(d.date).toLocaleDateString());
+                const sleep = healthData.map(d => d.sleep_hours || 0);
+
+                new Chart(sleepCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: dates,
+                        datasets: [{
+                            label: 'Sleep Hours',
+                            data: sleep,
+                            backgroundColor: '#764ba2'
+                        }]
+                    }
+                });
+            }
+        }
+
+        function createCodingCharts(stats) {
+            const topicsCtx = document.getElementById('topics-chart');
+            if (topicsCtx && stats.topics && stats.topics.length > 0) {
+                new Chart(topicsCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: stats.topics.map(t => t.topic),
+                        datasets: [{
+                            data: stats.topics.map(t => t.count),
+                            backgroundColor: ['#667eea', '#764ba2', '#f093fb', '#ffd1ff', '#4fd1c7']
+                        }]
+                    }
+                });
+            }
+        }
+
+        function updateCodingStats(stats) {
+            const container = document.getElementById('coding-stats-detailed');
+            if (!container || !stats.overview) return;
+
+            const totalProblems = stats.overview.total_problems || 0;
+            const totalTime = stats.overview.total_time || 0;
+            const avgTime = Math.round(stats.overview.avg_time || 0);
+
+            container.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-number">${totalProblems}</div>
+                    <div class="stat-label">Total Problems</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">${totalTime}</div>
+                    <div class="stat-label">Total Minutes</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">${avgTime}</div>
+                    <div class="stat-label">Avg Time/Problem</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">${stats.topics.length}</div>
+                    <div class="stat-label">Topics Covered</div>
+                </div>
+            `;
+        }
+
+        // Utility functions
+        function showAlert(containerId, message, type) {
+            const container = document.getElementById(containerId);
+            const alertClass = type === 'success' ? 'alert-success' : 'alert-error';
+            container.innerHTML = `<div class="${alertClass}">${message}</div>`;
+
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

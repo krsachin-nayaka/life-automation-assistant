@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life Automation Assistant</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+
+        /* Header Styles */
+        header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        h1 {
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #3498db, #2ecc71);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(255,255,255,0.1);
+            padding: 10px 20px;
+            border-radius: 25px;
+        }
+
+        /* Navigation */
+        .nav-tabs {
+            display: flex;
+            background: #34495e;
+            padding: 0;
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            flex: 1;
+            min-width: 200px;
+            padding: 20px;
+            text-align: center;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 4px solid transparent;
+        }
+
+        .nav-tab:hover {
+            background: #2c3e50;
+        }
+
+        .nav-tab.active {
+            background: #2c3e50;
+            border-bottom-color: #3498db;
+        }
+
+        .nav-tab i {
+            font-size: 1.5em;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 30px;
+            min-height: 600px;
+        }
+
+        .module {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .module.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .dashboard-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border-left: 5px solid;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+
+        .card-price { border-left-color: #e74c3c; }
+        .card-health { border-left-color: #27ae60; }
+        .card-coding { border-left-color: #3498db; }
+        .card-tasks { border-left-color: #f39c12; }
+
+        .card-icon {
+            font-size: 2.5em;
+            margin-bottom: 15px;
+            opacity: 0.8;
+        }
+
+        .card-value {
+            font-size: 2.2em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .card-label {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            height: 350px;
+        }
+
+        /* Form Styles */
+        .form-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 1px solid #e9ecef;
+        }
+
+        .section-title {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .title-price { border-bottom-color: #e74c3c; }
+        .title-health { border-bottom-color: #27ae60; }
+        .title-coding { border-bottom-color: #3498db; }
+        .title-tasks { border-bottom-color: #f39c12; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        /* Button Styles */
+        .btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn-success { background: linear-gradient(135deg, #27ae60, #219a52); }
+        .btn-warning { background: linear-gradient(135deg, #f39c12, #e67e22); }
+        .btn-danger { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .btn-info { background: linear-gradient(135deg, #17a2b8, #138496); }
+
+        /* List Styles */
+        .items-list {
+            max-height: 500px;
+            overflow-y: auto;
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .item-card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            border-left: 4px solid;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s ease;
+        }
+
+        .item-card:hover {
+            transform: translateX(5px);
+        }
+
+        .item-info {
+            flex: 1;
+        }
+
+        .item-name {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+
+        .item-details {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        .item-price { border-left-color: #e74c3c; }
+        .item-health { border-left-color: #27ae60; }
+        .item-coding { border-left-color: #3498db; }
+        .item-task { border-left-color: #f39c12; }
+
+        .item-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Status Badges */
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .status-above { background: #e74c3c; color: white; }
+        .status-below { background: #27ae60; color: white; }
+        .status-check { background: #f39c12; color: white; }
+        .status-pending { background: #f39c12; color: white; }
+        .status-done { background: #27ae60; color: white; }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 25px 0;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        /* Progress Bars */
+        .progress-bar {
+            background: #ecf0f1;
+            border-radius: 10px;
+            height: 10px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-health { background: linear-gradient(90deg, #27ae60, #2ecc71); }
+        .progress-coding { background: linear-gradient(90deg, #3498db, #2980b9); }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+                gap: 15px;
+            }
+
+            .nav-tabs {
+                flex-direction: column;
+            }
+
+            .nav-tab {
+                min-width: auto;
+            }
+
+            .dashboard-grid,
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .item-card {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .item-actions {
+                align-self: flex-end;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div>
+                    <h1>🤖 Life Automation Assistant</h1>
+                    <p>Your all-in-one solution for productivity and life management</p>
+                </div>
+                <div class="user-info">
+                    <i class="fas fa-user-circle"></i>
+                    <span>Welcome, User!</span>
+                </div>
+            </div>
+        </header>
+
+        <nav class="nav-tabs">
+            <div class="nav-tab active" onclick="showModule('dashboard')">
+                <i class="fas fa-tachometer-alt"></i>
+                <div>Dashboard</div>
+            </div>
+            <div class="nav-tab" onclick="showModule('price-tracker')">
+                <i class="fas fa-tag"></i>
+                <div>Price Tracker</div>
+            </div>
+            <div class="nav-tab" onclick="showModule('health-tracker')">
+                <i class="fas fa-heartbeat"></i>
+                <div>Health Tracker</div>
+            </div>
+            <div class="nav-tab" onclick="showModule('coding-tracker')">
+                <i class="fas fa-code"></i>
+                <div>Coding Tracker</div>
+            </div>
+            <div class="nav-tab" onclick="showModule('study-automation')">
+                <i class="fas fa-tasks"></i>
+                <div>Study Automation</div>
+            </div>
+        </nav>
+
+        <div class="main-content">
+            <!-- Dashboard Module -->
+            <div id="dashboard" class="module active">
+                <div class="dashboard-grid">
+                    <div class="dashboard-card card-price">
+                        <div class="card-icon" style="color: #e74c3c;">
+                            <i class="fas fa-tag"></i>
+                        </div>
+                        <div class="card-value" id="dashboard-products">0</div>
+                        <div class="card-label">Products Tracked</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill progress-health" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-card card-health">
+                        <div class="card-icon" style="color: #27ae60;">
+                            <i class="fas fa-heartbeat"></i>
+                        </div>
+                        <div class="card-value" id="dashboard-steps">0</div>
+                        <div class="card-label">Today's Steps</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill progress-health" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-card card-coding">
+                        <div class="card-icon" style="color: #3498db;">
+                            <i class="fas fa-code"></i>
+                        </div>
+                        <div class="card-value" id="dashboard-problems">0</div>
+                        <div class="card-label">Problems Solved</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill progress-coding" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-card card-tasks">
+                        <div class="card-icon" style="color: #f39c12;">
+                            <i class="fas fa-tasks"></i>
+                        </div>
+                        <div class="card-value" id="dashboard-tasks">0</div>
+                        <div class="card-label">Pending Tasks</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill progress-health" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <h3 class="section-title title-health">
+                            <i class="fas fa-walking"></i> Health Progress
+                        </h3>
+                        <canvas id="healthDashboardChart"></canvas>
+                    </div>
+
+                    <div class="chart-container">
+                        <h3 class="section-title title-coding">
+                            <i class="fas fa-laptop-code"></i> Coding Activity
+                        </h3>
+                        <canvas id="codingDashboardChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Price Tracker Module -->
+            <div id="price-tracker" class="module">
+                <div class="form-section">
+                    <h3 class="section-title title-price">
+                        <i class="fas fa-plus-circle"></i> Add New Product to Track
+                    </h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="productName">Product Name *</label>
+                            <input type="text" id="productName" placeholder="e.g., Wireless Headphones">
+                        </div>
+                        <div class="form-group">
+                            <label for="productCategory">Category</label>
+                            <select id="productCategory">
+                                <option value="electronics">Electronics</option>
+                                <option value="sports">Sports</option>
+                                <option value="fashion">Fashion</option>
+                                <option value="books">Books</option>
+                                <option value="home">Home & Kitchen</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="productUrl">Product URL</label>
+                            <input type="url" id="productUrl" placeholder="https://www.amazon.com/...">
+                        </div>
+                        <div class="form-group">
+                            <label for="targetPrice">Target Price (₹) *</label>
+                            <input type="number" id="targetPrice" placeholder="e.g., 2500">
+                        </div>
+                    </div>
+                    <button class="btn btn-success" onclick="addProduct()">
+                        <i class="fas fa-plus"></i> Add Product
+                    </button>
+                </div>
+
+                <div class="form-section">
+                    <h3 class="section-title title-price">
+                        <i class="fas fa-list"></i> Your Tracked Products
+                    </h3>
+                    <button class="btn btn-info" onclick="refreshAllPrices()">
+                        <i class="fas fa-sync"></i> Check All Prices
+                    </button>
+                    <div class="items-list" id="productsList">
+                        <!-- Products will be dynamically added here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Health Tracker Module -->
+            <div id="health-tracker" class="module">
+                <div class="form-section">
+                    <h3 class="section-title title-health">
+                        <i class="fas fa-plus-circle"></i> Log Today's Health Data
+                    </h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="steps">Steps</label>
+                            <input type="number" id="steps" placeholder="e.g., 8000">
+                        </div>
+                        <div class="form-group">
+                            <label for="water">Water Glasses</label>
+                            <input type="number" id="water" placeholder="e.g., 8">
+                        </div>
+                        <div class="form-group">
+                            <label for="sleep">Sleep Hours</label>
+                            <input type="number" step="0.1" id="sleep" placeholder="e.g., 7.5">
+                        </div>
+                        <div class="form-group">
+                            <label for="calories">Calories</label>
+                            <input type="number" id="calories" placeholder="e.g., 2000">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="mood">Mood</label>
+                        <select id="mood">
+                            <option value="Excellent">😊 Excellent</option>
+                            <option value="Good">😄 Good</option>
+                            <option value="Neutral" selected>😐 Neutral</option>
+                            <option value="Poor">😔 Poor</option>
+                            <option value="Terrible">😞 Terrible</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-success" onclick="saveHealthData()">
+                        <i class="fas fa-save"></i> Save Health Data
+                    </button>
+                </div>
+
+                <div class="form-section">
+                    <h3 class="section-title title-health">
+                        <i class="fas fa-chart-line"></i> Health Overview
+                    </h3>
+                    <div class="charts-grid">
+                        <div class="chart-container">
+                            <canvas id="stepsChart"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="sleepChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Coding Tracker Module -->
+            <div id="coding-tracker" class="module">
+                <div class="form-section">
+                    <h3 class="section-title title-coding">
+                        <i class="fas fa-plus-circle"></i> Log Solved Problem
+                    </h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="platform">Platform *</label>
+                            <select id="platform">
+                                <option value="LeetCode">LeetCode</option>
+                                <option value="GeeksForGeeks">GeeksForGeeks</option>
+                                <option value="HackerRank">HackerRank</option>
+                                <option value="CodeChef">CodeChef</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="difficulty">Difficulty *</label>
+                            <select id="difficulty">
+                                <option value="Easy">Easy</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Hard">Hard</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="problemName">Problem Name *</label>
+                            <input type="text" id="problemName" placeholder="e.g., Two Sum">
+                        </div>
+                        <div class="form-group">
+                            <label for="topic">Topic *</label>
+                            <input type="text" id="topic" placeholder="e.g., Arrays, DP, Graphs">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="timeSpent">Time Spent (minutes) *</label>
+                        <input type="number" id="timeSpent" placeholder="e.g., 45">
+                    </div>
+                    <button class="btn btn-success" onclick="addCodingProblem()">
+                        <i class="fas fa-plus"></i> Log Problem
+                    </button>
+                </div>
+
+                <div class="form-section">
+                    <h3 class="section-title title-coding">
+                        <i class="fas fa-chart-pie"></i> Coding Statistics
+                    </h3>
+                    <div class="stats-grid" id="codingStats">
+                        <!-- Stats will be loaded here -->
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="topicsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Study Automation Module -->
+            <div id="study-automation" class="module">
+                <div class="form-section">
+                    <h3 class="section-title title-tasks">
+                        <i class="fas fa-plus-circle"></i> Add New Task
+                    </h3>
+                    <div class="form-group">
+                        <label for="taskTitle">Task Title *</label>
+                        <input type="text" id="taskTitle" placeholder="e.g., Complete Math Assignment">
+                    </div>
+                    <div class="form-group">
+                        <label for="taskDesc">Description</label>
+                        <textarea id="taskDesc" rows="3" placeholder="Task details..."></textarea>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="taskDeadline">Deadline</label>
+                            <input type="date" id="taskDeadline">
+                        </div>
+                        <div class="form-group">
+                            <label for="taskPriority">Priority</label>
+                            <select id="taskPriority">
+                                <option value="Low">Low</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="High">High</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-success" onclick="addTask()">
+                        <i class="fas fa-plus"></i> Add Task
+                    </button>
+                </div>
+
+                <div class="form-section">
+                    <h3 class="section-title title-tasks">
+                        <i class="fas fa-tasks"></i> Your Tasks
+                    </h3>
+                    <div class="items-list" id="tasksList">
+                        <!-- Tasks will be dynamically added here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global data storage
+        let products = [];
+        let healthData = [];
+        let codingProblems = [];
+        let tasks = [];
+
+        let healthChart, codingChart, stepsChart, sleepChart, topicsChart;
+        let healthDashboardChart, codingDashboardChart;
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSampleData();
+            updateDashboard();
+            renderAllModules();
+        });
+
+        // Navigation function
+        function showModule(moduleName) {
+            // Hide all modules
+            document.querySelectorAll('.module').forEach(module => {
+                module.classList.remove('active');
+            });
+
+            // Remove active class from all tabs
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected module and activate tab
+            document.getElementById(moduleName).classList.add('active');
+            event.currentTarget.classList.add('active');
+
+            // Update specific module if needed
+            if (moduleName === 'dashboard') {
+                updateDashboard();
+            }
+        }
+
+        // Load sample data
+        function loadSampleData() {
+            // Sample products
+            products = [
+                {
+                    id: 1,
+                    name: "Wireless Headphones",
+                    category: "electronics",
+                    currentPrice: 0,
+                    targetPrice: 3500,
+                    lastChecked: new Date().toISOString().split('T')[0],
+                    status: "check",
+                    url: "https://amazon.com/dp/sample1"
+                },
+                {
+                    id: 2,
+                    name: "Smart Watch",
+                    category: "electronics",
+                    currentPrice: 0,
+                    targetPrice: 2500,
+                    lastChecked: new Date().toISOString().split('T')[0],
+                    status: "check",
+                    url: "https://amazon.com/dp/sample2"
+                }
+            ];
+
+            // Sample health data
+            healthData = [
+                { date: '2024-11-20', steps: 7500, water: 6, sleep: 7.2, calories: 2100, mood: 'Good' },
+                { date: '2024-11-21', steps: 8200, water: 7, sleep: 7.5, calories: 2200, mood: 'Excellent' },
+                { date: '2024-11-22', steps: 6800, water: 5, sleep: 6.8, calories: 1900, mood: 'Neutral' },
+                { date: '2024-11-23', steps: 9100, water: 8, sleep: 7.8, calories: 2300, mood: 'Good' }
+            ];
+
+            // Sample coding problems
+            codingProblems = [
+                { id: 1, date: '2024-11-20', platform: 'LeetCode', name: 'Two Sum', topic: 'Arrays', time: 25, difficulty: 'Easy' },
+                { id: 2, date: '2024-11-21', platform: 'LeetCode', name: 'Add Two Numbers', topic: 'Linked Lists', time: 45, difficulty: 'Medium' },
+                { id: 3, date: '2024-11-22', platform: 'GeeksForGeeks', name: 'Reverse String', topic: 'Strings', time: 15, difficulty: 'Easy' },
+                { id: 4, date: '2024-11-23', platform: 'LeetCode', name: 'Longest Substring', topic: 'Strings', time: 35, difficulty: 'Medium' }
+            ];
+
+            // Sample tasks
+            tasks = [
+                { id: 1, title: 'Complete Math Assignment', description: 'Chapter 5 problems', deadline: '2024-11-25', priority: 'High', status: 'pending' },
+                { id: 2, title: 'Read Research Paper', description: 'AI in healthcare', deadline: '2024-11-28', priority: 'Medium', status: 'pending' },
+                { id: 3, title: 'Prepare Presentation', description: 'Team meeting slides', deadline: '2024-11-26', priority: 'High', status: 'pending' }
+            ];
+        }
+
+        // Update dashboard
+        function updateDashboard() {
+            // Update dashboard cards
+            document.getElementById('dashboard-products').textContent = products.length;
+            document.getElementById('dashboard-steps').textContent = healthData.length > 0 ? healthData[healthData.length - 1].steps : '0';
+            document.getElementById('dashboard-problems').textContent = codingProblems.length;
+            document.getElementById('dashboard-tasks').textContent = tasks.filter(task => task.status === 'pending').length;
+
+            // Update progress bars
+            updateProgressBars();
+
+            // Update dashboard charts
+            updateDashboardCharts();
+        }
+
+        function updateProgressBars() {
+            // Products progress (mock data)
+            const productProgress = Math.min((products.filter(p => p.status === 'below').length / products.length) * 100, 100);
+            document.querySelector('.card-price .progress-fill').style.width = productProgress + '%';
+
+            // Health progress (steps out of 10000)
+            const latestSteps = healthData.length > 0 ? healthData[healthData.length - 1].steps : 0;
+            const healthProgress = Math.min((latestSteps / 10000) * 100, 100);
+            document.querySelector('.card-health .progress-fill').style.width = healthProgress + '%';
+
+            // Coding progress (problems out of daily goal)
+            const codingProgress = Math.min((codingProblems.length / 10) * 100, 100);
+            document.querySelector('.card-coding .progress-fill').style.width = codingProgress + '%';
+
+            // Tasks progress (completed vs total)
+            const completedTasks = tasks.filter(task => task.status === 'done').length;
+            const taskProgress = tasks.length > 0 ? (completedTasks / tasks.length) * 100 : 0;
+            document.querySelector('.card-tasks .progress-fill').style.width = taskProgress + '%';
+        }
+
+        // Render all modules
+        function renderAllModules() {
+            renderProducts();
+            renderHealthData();
+            renderCodingProblems();
+            renderTasks();
+            updateCharts();
+        }
+
+        // ========== PRICE TRACKER FUNCTIONS ==========
+        function addProduct() {
+            const name = document.getElementById('productName').value;
+            const category = document.getElementById('productCategory').value;
+            const url = document.getElementById('productUrl').value;
+            const targetPrice = parseFloat(document.getElementById('targetPrice').value);
+
+            if (!name || !targetPrice) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            const newProduct = {
+                id: Date.now(),
+                name: name,
+                category: category,
+                url: url,
+                currentPrice: 0,
+                targetPrice: targetPrice,
+                lastChecked: new Date().toISOString().split('T')[0],
+                status: 'check'
+            };
+
+            products.push(newProduct);
+            renderProducts();
+            updateDashboard();
+
+            // Clear form
+            document.getElementById('productName').value = '';
+            document.getElementById('productUrl').value = '';
+            document.getElementById('targetPrice').value = '';
+        }
+
+        function deleteProduct(id) {
+            products = products.filter(product => product.id !== id);
+            renderProducts();
+            updateDashboard();
+        }
+
+        function refreshPrice(id) {
+            const product = products.find(p => p.id === id);
+            if (product) {
+                // Simulate price check
+                const randomChange = (Math.random() - 0.5) * 0.2;
+                const newPrice = product.currentPrice > 0 ?
+                    Math.max(100, product.currentPrice * (1 + randomChange)) :
+                    product.targetPrice * (0.7 + Math.random() * 0.6);
+
+                product.currentPrice = Math.round(newPrice);
+                product.lastChecked = new Date().toISOString().split('T')[0];
+                product.status = product.currentPrice <= product.targetPrice ? 'below' : 'above';
+
+                renderProducts();
+                updateDashboard();
+            }
+        }
+
+        function refreshAllPrices() {
+            products.forEach(product => {
+                if (product.status === 'check' || Math.random() > 0.7) {
+                    refreshPrice(product.id);
+                }
+            });
+        }
+
+        function renderProducts() {
+            const productsList = document.getElementById('productsList');
+            productsList.innerHTML = '';
+
+            if (products.length === 0) {
+                productsList.innerHTML = '<div class="item-card"><div class="item-info">No products being tracked. Add some products above!</div></div>';
+                return;
+            }
+
+            products.forEach(product => {
+                const productItem = document.createElement('div');
+                productItem.className = 'item-card item-price';
+
+                const statusText = product.status === 'check' ? 'Check Price' :
+                                 product.status === 'below' ? 'Good Deal!' : 'Above Target';
+                const statusClass = `status-${product.status}`;
+
+                productItem.innerHTML = `
+                    <div class="item-info">
+                        <div class="item-name">${product.name}</div>
+                        <div class="item-details">
+                            Category: ${product.category} |
+                            Current: ₹${product.currentPrice > 0 ? product.currentPrice : 'Not checked'} |
+                            Target: ₹${product.targetPrice}
+                        </div>
+                        <div class="item-details">Last checked: ${product.lastChecked}</div>
+                    </div>
+                    <div class="item-actions">
+                        <span class="status-badge ${statusClass}">${statusText}</span>
+                        <button class="btn btn-info" onclick="refreshPrice(${product.id})">
+                            <i class="fas fa-sync"></i>
+                        </button>
+                        <button class="btn btn-danger" onclick="deleteProduct(${product.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+
+                productsList.appendChild(productItem);
+            });
+        }
+
+        // ========== HEALTH TRACKER FUNCTIONS ==========
+        function saveHealthData() {
+            const today = new Date().toISOString().split('T')[0];
+            const steps = parseInt(document.getElementById('steps').value) || 0;
+            const water = parseInt(document.getElementById('water').value) || 0;
+            const sleep = parseFloat(document.getElementById('sleep').value) || 0;
+            const calories = parseInt(document.getElementById('calories').value) || 0;
+            const mood = document.getElementById('mood').value;
+
+            // Check if entry exists for today
+            const existingIndex = healthData.findIndex(entry => entry.date === today);
+
+            if (existingIndex !== -1) {
+                // Update existing entry
+                healthData[existingIndex] = { date: today, steps, water, sleep, calories, mood };
+            } else {
+                // Add new entry
+                healthData.push({ date: today, steps, water, sleep, calories, mood });
+            }
+
+            renderHealthData();
+            updateDashboard();
+            updateCharts();
+
+            // Clear form
+            document.getElementById('steps').value = '';
+            document.getElementById('water').value = '';
+            document.getElementById('sleep').value = '';
+            document.getElementById('calories').value = '';
+        }
+
+        function renderHealthData() {
+            // This would typically render a list of health entries
+            // For now, we'll just update the charts
+            updateCharts();
+        }
+
+        // ========== CODING TRACKER FUNCTIONS ==========
+        function addCodingProblem() {
+            const platform = document.getElementById('platform').value;
+            const problemName = document.getElementById('problemName').value;
+            const topic = document.getElementById('topic').value;
+            const timeSpent = parseInt(document.getElementById('timeSpent').value) || 0;
+            const difficulty = document.getElementById('difficulty').value;
+
+            if (!platform || !problemName || !topic || !timeSpent) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            const newProblem = {
+                id: Date.now(),
+                date: new Date().toISOString().split('T')[0],
+                platform: platform,
+                name: problemName,
+                topic: topic,
+                time: timeSpent,
+                difficulty: difficulty
+            };
+
+            codingProblems.push(newProblem);
+            renderCodingProblems();
+            updateDashboard();
+            updateCharts();
+
+            // Clear form
+            document.getElementById('problemName').value = '';
+            document.getElementById('topic').value = '';
+            document.getElementById('timeSpent').value = '';
+        }
+
+        function deleteCodingProblem(id) {
+            codingProblems = codingProblems.filter(problem => problem.id !== id);
+            renderCodingProblems();
+            updateDashboard();
+            updateCharts();
+        }
+
+        function renderCodingProblems() {
+            updateCodingStats();
+            updateCharts();
+        }
+
+        function updateCodingStats() {
+            const statsContainer = document.getElementById('codingStats');
+            const totalProblems = codingProblems.length;
+            const totalTime = codingProblems.reduce((sum, problem) => sum + problem.time, 0);
+            const avgTime = totalProblems > 0 ? Math.round(totalTime / totalProblems) : 0;
+            const topicsCount = new Set(codingProblems.map(p => p.topic)).size;
+
+            statsContainer.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${totalProblems}</div>
+                    <div class="stat-label">Total Problems</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${totalTime}</div>
+                    <div class="stat-label">Total Minutes</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${avgTime}</div>
+                    <div class="stat-label">Avg Time/Problem</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${topicsCount}</div>
+                    <div class="stat-label">Topics Covered</div>
+                </div>
+            `;
+        }
+
+        // ========== STUDY AUTOMATION FUNCTIONS ==========
+        function addTask() {
+            const title = document.getElementById('taskTitle').value;
+            const description = document.getElementById('taskDesc').value;
+            const deadline = document.getElementById('taskDeadline').value;
+            const priority = document.getElementById('taskPriority').value;
+
+            if (!title) {
+                alert('Please enter a task title');
+                return;
+            }
+
+            const newTask = {
+                id: Date.now(),
+                title: title,
+                description: description,
+                deadline: deadline,
+                priority: priority,
+                status: 'pending'
+            };
+
+            tasks.push(newTask);
+            renderTasks();
+            updateDashboard();
+
+            // Clear form
+            document.getElementById('taskTitle').value = '';
+            document.getElementById('taskDesc').value = '';
+            document.getElementById('taskDeadline').value = '';
+        }
+
+        function completeTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.status = 'done';
+                renderTasks();
+                updateDashboard();
+            }
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(task => task.id !== id);
+            renderTasks();
+            updateDashboard();
+        }
+
+        function renderTasks() {
+            const tasksList = document.getElementById('tasksList');
+            tasksList.innerHTML = '';
+
+            if (tasks.length === 0) {
+                tasksList.innerHTML = '<div class="item-card"><div class="item-info">No tasks added. Add some tasks above!</div></div>';
+                return;
+            }
+
+            tasks.forEach(task => {
+                const taskItem = document.createElement('div');
+                taskItem.className = 'item-card item-task';
+
+                const statusClass = task.status === 'done' ? 'status-done' : 'status-pending';
+                const statusText = task.status === 'done' ? 'Completed' : 'Pending';
+                const priorityColor = {
+                    'High': '#e74c3c',
+                    'Medium': '#f39c12',
+                    'Low': '#27ae60'
+                }[task.priority];
+
+                taskItem.innerHTML = `
+                    <div class="item-info">
+                        <div class="item-name">${task.title}</div>
+                        <div class="item-details">${task.description || 'No description'}</div>
+                        <div class="item-details">
+                            Deadline: ${task.deadline || 'No deadline'} |
+                            Priority: <span style="color: ${priorityColor}">${task.priority}</span>
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <span class="status-badge ${statusClass}">${statusText}</span>
+                        ${task.status !== 'done' ? `
+                            <button class="btn btn-success" onclick="completeTask(${task.id})">
+                                <i class="fas fa-check"></i>
+                            </button>
+                        ` : ''}
+                        <button class="btn btn-danger" onclick="deleteTask(${task.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+
+                tasksList.appendChild(taskItem);
+            });
+        }
+
+        // ========== CHART FUNCTIONS ==========
+        function updateCharts() {
+            updateHealthCharts();
+            updateCodingCharts();
+        }
+
+        function updateDashboardCharts() {
+            // Health dashboard chart
+            const healthCtx = document.getElementById('healthDashboardChart').getContext('2d');
+            if (healthDashboardChart) healthDashboardChart.destroy();
+
+            const healthDates = healthData.map(d => new Date(d.date).toLocaleDateString());
+            const stepsData = healthData.map(d => d.steps);
+
+            healthDashboardChart = new Chart(healthCtx, {
+                type: 'line',
+                data: {
+                    labels: healthDates,
+                    datasets: [{
+                        label: 'Daily Steps',
+                        data: stepsData,
+                        borderColor: '#27ae60',
+                        backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true }
+                    }
+                }
+            });
+
+            // Coding dashboard chart
+            const codingCtx = document.getElementById('codingDashboardChart').getContext('2d');
+            if (codingDashboardChart) codingDashboardChart.destroy();
+
+            const topicCount = {};
+            codingProblems.forEach(problem => {
+                topicCount[problem.topic] = (topicCount[problem.topic] || 0) + 1;
+            });
+
+            codingDashboardChart = new Chart(codingCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(topicCount),
+                    datasets: [{
+                        data: Object.values(topicCount),
+                        backgroundColor: ['#3498db', '#2980b9', '#1f618d', '#154360', '#7fb3d5']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function updateHealthCharts() {
+            // Steps chart
+            const stepsCtx = document.getElementById('stepsChart').getContext('2d');
+            if (stepsChart) stepsChart.destroy();
+
+            const dates = healthData.map(d => new Date(d.date).toLocaleDateString());
+            const steps = healthData.map(d => d.steps);
+
+            stepsChart = new Chart(stepsCtx, {
+                type: 'bar',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Steps',
+                        data: steps,
+                        backgroundColor: '#27ae60'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+
+            // Sleep chart
+            const sleepCtx = document.getElementById('sleepChart').getContext('2d');
+            if (sleepChart) sleepChart.destroy();
+
+            const sleepHours = healthData.map(d => d.sleep);
+
+            sleepChart = new Chart(sleepCtx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Sleep Hours',
+                        data: sleepHours,
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        function updateCodingCharts() {
+            const topicsCtx = document.getElementById('topicsChart').getContext('2d');
+            if (topicsChart) topicsChart.destroy();
+
+            const topicCount = {};
+            codingProblems.forEach(problem => {
+                topicCount[problem.topic] = (topicCount[problem.topic] || 0) + 1;
+            });
+
+            topicsChart = new Chart(topicsCtx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(topicCount),
+                    datasets: [{
+                        data: Object.values(topicCount),
+                        backgroundColor: ['#3498db', '#2980b9', '#1f618d', '#154360', '#7fb3d5']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
